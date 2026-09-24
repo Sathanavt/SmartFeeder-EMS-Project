@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.git/
+.gitignore
+dumped_page.html
+dashboard_screenshot.png
+dashboard_charts_screenshot.png
+*.log
+scratch/
+test_*.py
+inspect_*.py
+check_*.py
+capture_*.py
+verify_*.py

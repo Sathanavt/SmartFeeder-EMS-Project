@@ -1,0 +1,1520 @@
+﻿<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMART ENERGY MANAGEMENT SYSTEM | 110/11 kV Substation SCADA</title>
+  <link rel="stylesheet" href="static/css/dashboard.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- =====================================================================
+       APP HEADER / TOP TELEMETRY BAR
+       ===================================================================== -->
+  <header class="app-header" id="app-header" style="display: flex;">
+    <div class="brand-section">
+      <div class="logo-link" onclick="App.navigateTo('home')">
+        <img src="static/img/logo.svg" alt="SmartFeeder" height="38">
+      </div>
+      <div class="substation-badge">
+        <span class="status-dot"></span>
+        <span>110/11 kV Substation ΓÇó ONLINE</span>
+      </div>
+    </div>
+
+    <!-- Header Time & Simulation Controls -->
+    <div class="header-controls">
+      <div class="control-item">
+        <span class="control-label">Date</span>
+        <select id="global-date-select" class="control-select" onchange="App.handleCalendarChange(this.value)"></select>
+        <input type="date" id="global-calendar-picker" class="control-input" onchange="App.handleCalendarChange(this.value)" title="Choose any date">
+      </div>
+
+      <div class="control-item">
+        <span class="control-label">Interval</span>
+        <select id="global-hour-select" class="control-select">
+          <option value="0">00-01</option><option value="1">01-02</option>
+          <option value="2">02-03</option><option value="3">03-04</option>
+          <option value="4">04-05</option><option value="5">05-06</option>
+          <option value="6">06-07</option><option value="7">07-08</option>
+          <option value="8">08-09</option><option value="9">09-10</option>
+          <option value="10">10-11</option><option value="11">11-12</option>
+          <option value="12" selected="">12-13</option><option value="13">13-14</option>
+          <option value="14">14-15</option><option value="15">15-16</option>
+          <option value="16">16-17</option><option value="17">17-18</option>
+          <option value="18">18-19</option><option value="19">19-20</option>
+          <option value="20">20-21</option><option value="21">21-22</option>
+          <option value="22">22-23</option><option value="23">23-00</option>
+        </select>
+      </div>
+
+      <button id="sim-play-pause-btn" class="btn btn-secondary btn-sm" title="Toggle simulation auto-advance">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg> Play
+      </button>
+    </div>
+
+    <!-- User Profile & Settings -->
+    <div class="header-actions">
+      <div class="user-menu" id="user-menu-btn" title="Click to manage authorized users">
+        <div class="user-avatar" id="user-display-avatar">AD</div>
+        <div class="user-info">
+          <span class="user-name" id="user-display-name">Chief Grid Controller</span>
+          <span class="user-role" id="user-display-role">Administrator</span>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="App.logoutAction()" title="Sign Out">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       NAVIGATION BREADCRUMB & QUICK NAVIGATION STRIP (Section 25)
+       ===================================================================== -->
+  <div class="nav-substrip" id="nav-substrip" style="display: flex;">
+    <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
+      <div class="breadcrumb-nav" id="breadcrumb-container"><span class="nav-link" onclick="App.navigateTo('home')">Substation Home</span></div>
+      <!-- Quick Navigation Jump Bar -->
+      <div class="quick-nav-pills" style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('home')">Home</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('bus1')">11 kV Bus 1</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('bus2')">11 kV Bus 2</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('weather')">Weather</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 1})">Feeder Analysis</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('solar', {solarId: 'A'})">Solar Analysis</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('bess', {bessId: 'A'})">BESS Analysis</button>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-secondary btn-sm" id="nav-back-btn" onclick="App.navigateBack()" title="Navigate to previous screen">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg> Back
+      </button>
+      <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 0.5rem;">
+        Interval: <strong id="current-time-interval" style="color: #0284c7; font-family: var(--font-mono);">12-13</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN VIEW CONTAINER
+       ===================================================================== -->
+  <main class="main-content">
+
+    <!-- DATA NOT AVAILABLE BANNER (Unrestricted Calendar Notice) -->
+    <div id="data-not-available-banner" class="data-not-available-card" style="display: none;">
+      <div class="dna-text-group">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div>
+          <div class="dna-title" id="dna-banner-title">Data is Not Available for Selected Date</div>
+          <div class="dna-desc" id="dna-banner-desc">Historical measurements in this substation dataset are available from 05-Aug-2026 to 20-Sep-2026.</div>
+        </div>
+      </div>
+      <div class="dna-actions">
+        <button class="btn btn-secondary btn-sm" onclick="App.handleCalendarChange('2026-08-05')">Jump to 05-Aug-2026</button>
+        <button class="btn btn-primary btn-sm" onclick="App.handleCalendarChange('2026-09-20')">Jump to 20-Sep-2026</button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         VIEW: LOGIN PAGE (Section 10)
+         ========================================== -->
+    <section class="view-panel" id="view-login">
+      <div class="login-wrapper">
+        <div class="login-card">
+          <div class="login-header">
+            <img src="static/img/logo.svg" alt="SmartFeeder Logo" height="54">
+            <h2 class="login-title">Control Room Login</h2>
+            <p class="login-sub">Authorized SCADA Operator &amp; Energy Management Access</p>
+          </div>
+
+          <div class="login-alert" id="login-alert"></div>
+
+          <form id="login-form">
+            <div class="form-group">
+              <label class="form-label">Username</label>
+              <input type="text" id="login-username" class="form-input" placeholder="Enter username (e.g. admin)" required="" autocomplete="username">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <div class="input-password-wrap">
+                <input type="password" id="login-password" class="form-input" placeholder="Enter password" required="" autocomplete="current-password">
+                <button type="button" class="password-toggle-btn" id="toggle-password-visibility" title="Show/Hide Password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; font-size: 0.95rem;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg> Authenticate &amp; Access SCADA
+            </button>
+          </form>
+
+          <div class="quick-demo-accounts">
+            <div><strong>Quick Demo Accounts:</strong></div>
+            <div style="margin-top: 0.4rem;">
+              <span class="demo-account-chip" onclick="document.getElementById('login-username').value='admin'; document.getElementById('login-password').value='admin123';">
+                admin / admin123 (Administrator)
+              </span>
+              <span class="demo-account-chip" onclick="document.getElementById('login-username').value='operator'; document.getElementById('login-password').value='operator123';">
+                operator / operator123 (Operator)
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: HOME PAGE (Section 11)
+         ========================================== -->
+    <section class="view-panel active" id="view-home">
+      <!-- 3 Major Interactive Cards -->
+      <div class="home-major-grid">
+        <!-- BUS 1 MAJOR CARD -->
+        <div class="scada-card bus-major-card clickable" onclick="App.navigateTo('bus1')">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+                <rect x="2" y="7" width="20" height="10" rx="2"></rect>
+                <line x1="6" y1="17" x2="6" y2="21"></line>
+                <line x1="18" y1="17" x2="18" y2="21"></line>
+              </svg>
+              <div>
+                <h3 class="card-title">11 kV BUS 1</h3>
+                <span class="card-subtitle">Feeders 1-4 ΓÇó Solar-1 ΓÇó BESS A</span>
+              </div>
+            </div>
+            <span class="card-status-pill status-active">ONLINE</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">Total Demand</div>
+              <div class="metric-value"><span id="home-b1-demand">--</span> <span class="metric-unit">kW</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Bus Voltage</div>
+              <div class="metric-value"><span id="home-b1-voltage">--</span> <span class="metric-unit">kV</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Frequency</div>
+              <div class="metric-value"><span id="home-b1-frequency">--</span> <span class="metric-unit">Hz</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Power Factor</div>
+              <div class="metric-value"><span id="home-b1-pf">--</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Solar-1 Status</div>
+              <div><span class="card-status-pill status-active" id="home-b1-solar-status">ACTIVE</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">BESS A Status</div>
+              <div><span class="card-status-pill status-charging" id="home-b1-bess-status">CHARGING</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">BESS A SOC</div>
+              <div class="metric-value"><span id="home-b1-bess-soc">--</span> <span class="metric-unit">%</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 1rem; text-align: right; font-size: 0.8rem; font-weight: 600; color: #0284c7;">
+            View Feeder 1ΓÇô4, Solar A, BESS A details ΓåÆ
+          </div>
+        </div>
+
+        <!-- BUS 2 MAJOR CARD -->
+        <div class="scada-card bus-major-card clickable" onclick="App.navigateTo('bus2')">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+                <rect x="2" y="7" width="20" height="10" rx="2"></rect>
+                <line x1="6" y1="17" x2="6" y2="21"></line>
+                <line x1="18" y1="17" x2="18" y2="21"></line>
+              </svg>
+              <div>
+                <h3 class="card-title">11 kV BUS 2</h3>
+                <span class="card-subtitle">Feeders 5-8 ΓÇó Solar-2 ΓÇó BESS B</span>
+              </div>
+            </div>
+            <span class="card-status-pill status-active">ONLINE</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">Total Demand</div>
+              <div class="metric-value"><span id="home-b2-demand">--</span> <span class="metric-unit">kW</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Bus Voltage</div>
+              <div class="metric-value"><span id="home-b2-voltage">--</span> <span class="metric-unit">kV</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Frequency</div>
+              <div class="metric-value"><span id="home-b2-frequency">--</span> <span class="metric-unit">Hz</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Power Factor</div>
+              <div class="metric-value"><span id="home-b2-pf">--</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Solar-2 Status</div>
+              <div><span class="card-status-pill status-active" id="home-b2-solar-status">ACTIVE</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">BESS B Status</div>
+              <div><span class="card-status-pill status-charging" id="home-b2-bess-status">CHARGING</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">BESS B SOC</div>
+              <div class="metric-value"><span id="home-b2-bess-soc">--</span> <span class="metric-unit">%</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 1rem; text-align: right; font-size: 0.8rem; font-weight: 600; color: #0284c7;">
+            View Feeder 5ΓÇô8, Solar B, BESS B details ΓåÆ
+          </div>
+        </div>
+
+        <!-- WEATHER MAJOR CARD -->
+        <div class="scada-card weather-major-card clickable" onclick="App.navigateTo('weather')">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+              <div>
+                <h3 class="card-title">WEATHER MONITORING</h3>
+                <span class="card-subtitle">On-site Meteorological Station</span>
+              </div>
+            </div>
+            <span class="card-status-pill status-active">LIVE</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">Ambient Temp</div>
+              <div class="metric-value"><span id="home-weather-temp">--</span> <span class="metric-unit">┬░C</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Relative Humidity</div>
+              <div class="metric-value"><span id="home-weather-humidity">--</span> <span class="metric-unit">%</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Precipitation</div>
+              <div class="metric-value"><span id="home-weather-precip">--</span> <span class="metric-unit">mm</span></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Wind Speed</div>
+              <div class="metric-value"><span id="home-weather-wind">--</span> <span class="metric-unit">m/s</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top: 2.2rem; text-align: right; font-size: 0.8rem; font-weight: 600; color: #d97706;">
+            Open Weather Analysis &amp; Forecasting ΓåÆ
+          </div>
+        </div>
+      </div>
+
+      <!-- Single Line Diagram (SLD) of 110/11 kV Substation (Light Theme) -->
+      <div class="sld-panel">
+        <div class="sld-header">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="6" cy="18" r="3"></circle>
+              <line x1="20" y1="4" x2="20" y2="20"></line>
+              <line x1="8.12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="12" x2="8.12" y2="16"></line>
+              <line x1="12" y1="12" x2="20" y2="12"></line>
+            </svg>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">Substation Single-Line Diagram (110/11 kV Distribution Topology)</h3>
+          </div>
+          <div style="font-size: 0.85rem; color: #64748b;">
+            Aggregate Substation Demand: <strong id="sld-total-demand" style="color: #0284c7; font-family: var(--font-mono);">--</strong>
+          </div>
+        </div>
+
+        <div class="sld-canvas-wrapper">
+          <svg viewBox="0 0 1100 240" width="100%" height="240" style="min-width: 900px;">
+            <!-- Grid Lines & Transformers -->
+            <!-- 110 kV Incomer -->
+            <line x1="550" y1="20" x2="550" y2="55" stroke="#0284c7" stroke-width="3"></line>
+            <text x="560" y="32" fill="#475569" font-size="11" font-weight="700">110 kV Grid Incomer</text>
+            
+            <!-- Transformer Circles -->
+            <circle cx="550" cy="70" r="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"></circle>
+            <circle cx="550" cy="88" r="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"></circle>
+            <text x="572" y="82" fill="#0f172a" font-size="11" font-weight="700">110/11 kV Transformer</text>
+
+            <!-- 11 kV Main Split -->
+            <line x1="550" y1="102" x2="550" y2="120" stroke="#0284c7" stroke-width="3"></line>
+            <line x1="280" y1="120" x2="820" y2="120" stroke="#0284c7" stroke-width="3"></line>
+
+            <!-- BUS 1 BAR (Left) -->
+            <rect x="120" y="130" width="380" height="10" fill="#0284c7" rx="3"></rect>
+            <text x="120" y="122" fill="#0369a1" font-size="12" font-weight="800">11 kV BUS 1</text>
+            <text x="320" y="122" fill="#475569" font-size="11" font-weight="600" id="sld-b1-load">--</text>
+
+            <!-- BUS 2 BAR (Right) -->
+            <rect x="600" y="130" width="380" height="10" fill="#0284c7" rx="3"></rect>
+            <text x="600" y="122" fill="#0369a1" font-size="12" font-weight="800">11 kV BUS 2</text>
+            <text x="800" y="122" fill="#475569" font-size="11" font-weight="600" id="sld-b2-load">--</text>
+
+            <!-- Bus 1 Drops: F1, F2, F3, F4, Solar-1, BESS A -->
+            <!-- F1 -->
+            <line x1="150" y1="140" x2="150" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="135" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="142" y="201" fill="#0f172a" font-size="9" font-weight="700">F1</text>
+            <!-- F2 -->
+            <line x1="210" y1="140" x2="210" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="195" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="202" y="201" fill="#0f172a" font-size="9" font-weight="700">F2</text>
+            <!-- F3 -->
+            <line x1="270" y1="140" x2="270" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="255" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="262" y="201" fill="#0f172a" font-size="9" font-weight="700">F3</text>
+            <!-- F4 -->
+            <line x1="330" y1="140" x2="330" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="315" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="322" y="201" fill="#0f172a" font-size="9" font-weight="700">F4</text>
+            <!-- Solar 1 -->
+            <line x1="400" y1="140" x2="400" y2="180" stroke="#d97706" stroke-width="2"></line>
+            <rect x="375" y="180" width="50" height="34" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" rx="4"></rect>
+            <text x="382" y="196" fill="#b45309" font-size="8.5" font-weight="700">SOLAR 1</text>
+            <text x="382" y="208" fill="#0f172a" font-size="8" font-weight="600" id="sld-solar1-gen">--</text>
+            <!-- BESS A -->
+            <line x1="465" y1="140" x2="465" y2="180" stroke="#0891b2" stroke-width="2"></line>
+            <rect x="445" y="180" width="48" height="34" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5" rx="4"></rect>
+            <text x="450" y="196" fill="#0e7490" font-size="8.5" font-weight="700">BESS A</text>
+            <text x="448" y="208" fill="#0f172a" font-size="8" font-weight="600" id="sld-bess1-p">--</text>
+
+            <!-- Bus 2 Drops: F5, F6, F7, F8, Solar-2, BESS B -->
+            <!-- F5 -->
+            <line x1="630" y1="140" x2="630" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="615" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="622" y="201" fill="#0f172a" font-size="9" font-weight="700">F5</text>
+            <!-- F6 -->
+            <line x1="690" y1="140" x2="690" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="675" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="682" y="201" fill="#0f172a" font-size="9" font-weight="700">F6</text>
+            <!-- F7 -->
+            <line x1="750" y1="140" x2="750" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="735" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="742" y="201" fill="#0f172a" font-size="9" font-weight="700">F7</text>
+            <!-- F8 -->
+            <line x1="810" y1="140" x2="810" y2="185" stroke="#94a3b8" stroke-width="2"></line>
+            <rect x="795" y="185" width="30" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" rx="3"></rect>
+            <text x="802" y="201" fill="#0f172a" font-size="9" font-weight="700">F8</text>
+            <!-- Solar 2 -->
+            <line x1="880" y1="140" x2="880" y2="180" stroke="#d97706" stroke-width="2"></line>
+            <rect x="855" y="180" width="50" height="34" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" rx="4"></rect>
+            <text x="862" y="196" fill="#b45309" font-size="8.5" font-weight="700">SOLAR 2</text>
+            <text x="862" y="208" fill="#0f172a" font-size="8" font-weight="600" id="sld-solar2-gen">--</text>
+            <!-- BESS B -->
+            <line x1="945" y1="140" x2="945" y2="180" stroke="#0891b2" stroke-width="2"></line>
+            <rect x="925" y="180" width="48" height="34" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5" rx="4"></rect>
+            <text x="930" y="196" fill="#0e7490" font-size="8.5" font-weight="700">BESS B</text>
+            <text x="928" y="208" fill="#0f172a" font-size="8" font-weight="600" id="sld-bess2-p">--</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- DASHBOARD ANALYTICS & BAR CHARTS SECTION -->
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; margin-top: 1.5rem;" class="home-barcharts-grid">
+        <!-- Bar Chart 1: Feeder Loading F1-F8 -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title-area">
+              <h4 class="chart-title">Feeder Demand Loading Profile (F1 to F8)</h4>
+              <span class="chart-desc">Actual vs Forecast demand across all 8 feeders for interval <strong id="home-bar-interval" style="color: #0284c7;">12-13</strong></span>
+            </div>
+          </div>
+          <div class="chart-canvas-box" style="height: 300px;">
+            <canvas id="chart-home-feeders-bar"></canvas>
+          </div>
+        </div>
+
+        <!-- Bar Chart 2: 24-Hour Substation Energy Profile -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title-area">
+              <h4 class="chart-title">Substation 24-Hour Demand &amp; Renewables Balance</h4>
+              <span class="chart-desc">Hourly comparison of Bus 1 Demand, Bus 2 Demand, and Solar Generation</span>
+            </div>
+          </div>
+          <div class="chart-canvas-box" style="height: 300px;">
+            <canvas id="chart-home-energy-bar"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: BUS 1 DETAILS (Section 13)
+         ========================================== -->
+    <section class="view-panel" id="view-bus1">
+      <div class="bus-details-section">
+        <div class="section-title-strip">
+          <div class="section-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+              <rect x="2" y="7" width="20" height="10" rx="2"></rect>
+              <line x1="6" y1="17" x2="6" y2="21"></line>
+              <line x1="18" y1="17" x2="18" y2="21"></line>
+            </svg>
+            <span>11 kV Bus 1: Feeder Branches</span>
+          </div>
+          <span style="font-size:0.85rem; color:#64748b;">Click any feeder to open demand forecasting analysis</span>
+        </div>
+
+        <!-- TOP 4 FEEDERS: F1, F2, F3, F4 -->
+        <div class="feeders-grid-4">
+          <!-- Feeder 1 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 1})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 1</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b1-f1-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b1-f1-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b1-f1-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b1-f1-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeder 2 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 2})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 2</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b1-f2-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b1-f2-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b1-f2-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b1-f2-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeder 3 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 3})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 3</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b1-f3-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b1-f3-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b1-f3-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b1-f3-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeder 4 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 4})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 4</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b1-f4-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b1-f4-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b1-f4-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b1-f4-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM 2 CARDS: SOLAR A & BESS A -->
+        <div class="section-title-strip" style="margin-top: 1rem;">
+          <div class="section-title">
+            <span>Renewables &amp; Storage Connected to Bus 1</span>
+          </div>
+        </div>
+
+        <div class="der-grid-2">
+          <!-- Solar A Card -->
+          <div class="scada-card clickable" onclick="App.navigateTo('solar', {solarId: 'A'})" style="border-left: 5px solid var(--color-solar);">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">SOLAR A (Solar-1)</h3>
+                <span class="card-subtitle">Installed Capacity: 495 kW</span>
+              </div>
+              <span class="card-status-pill status-active">CONNECTED</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Solar Generation</div>
+                <div class="metric-value"><span id="b1-solar-gen">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Current Grid Import</div>
+                <div class="metric-value"><span id="b1-solar-grid-import">N/A</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BESS Contribution</div>
+                <div class="metric-value"><span id="b1-solar-bess-contrib">N/A</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Current Temperature</div>
+                <div class="metric-value"><span id="b1-solar-temp">--</span> <span class="metric-unit">┬░C</span></div>
+              </div>
+            </div>
+            <div style="margin-top: 0.85rem; font-size: 0.82rem; font-weight: 600; color: #d97706; text-align: right;">
+              Open Solar A Forecasting &amp; Analysis ΓåÆ
+            </div>
+          </div>
+
+          <!-- BESS A Card -->
+          <div class="scada-card clickable" onclick="App.navigateTo('bess', {bessId: 'A'})" style="border-left: 5px solid var(--color-bess);">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">BESS A (Battery Energy Storage)</h3>
+                <span class="card-subtitle">Bus 1 Grid-Tied Storage Unit</span>
+              </div>
+              <span class="card-status-pill status-charging" id="b1-bess-status">DISCHARGING</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">State of Charge (SOC)</div>
+                <div class="metric-value"><span id="b1-bess-soc">--</span> <span class="metric-unit">%</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">State of Health (SOH)</div>
+                <div class="metric-value"><span id="b1-bess-soh">--</span> <span class="metric-unit">%</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BESS Power</div>
+                <div class="metric-value"><span id="b1-bess-power">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BESS Energy</div>
+                <div class="metric-value"><span id="b1-bess-energy">--</span> <span class="metric-unit">kWh</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Available Capacity</div>
+                <div class="metric-value"><span id="b1-bess-capacity">--</span> <span class="metric-unit">kWh</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Battery Temp</div>
+                <div class="metric-value"><span id="b1-bess-temp">N/A</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Dynamic Reserve</div>
+                <div class="metric-value"><span id="b1-bess-dyn-reserve">N/A</span></div>
+              </div>
+            </div>
+            <div style="margin-top: 0.85rem; font-size: 0.82rem; font-weight: 600; color: #0891b2; text-align: right;">
+              Open BESS A Power &amp; State Analysis ΓåÆ
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: BUS 2 DETAILS (Section 14)
+         ========================================== -->
+    <section class="view-panel" id="view-bus2">
+      <div class="bus-details-section">
+        <div class="section-title-strip">
+          <div class="section-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+              <rect x="2" y="7" width="20" height="10" rx="2"></rect>
+              <line x1="6" y1="17" x2="6" y2="21"></line>
+              <line x1="18" y1="17" x2="18" y2="21"></line>
+            </svg>
+            <span>11 kV Bus 2: Feeder Branches</span>
+          </div>
+          <span style="font-size:0.85rem; color:#64748b;">Click any feeder to open demand forecasting analysis</span>
+        </div>
+
+        <!-- TOP 4 FEEDERS: F5, F6, F7, F8 -->
+        <div class="feeders-grid-4">
+          <!-- Feeder 5 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 5})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 5</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b2-f5-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b2-f5-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b2-f5-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b2-f5-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeder 6 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 6})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 6</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b2-f6-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b2-f6-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b2-f6-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b2-f6-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeder 7 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 7})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 7</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b2-f7-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b2-f7-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b2-f7-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b2-f7-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeder 8 -->
+          <div class="scada-card clickable" onclick="App.navigateTo('feeder', {feederId: 8})">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">FEEDER 8</span>
+              </div>
+              <span class="card-status-pill status-active">ACTIVE</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Feeder Demand</div>
+                <div class="metric-value"><span id="b2-f8-demand">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Voltage</div>
+                <div class="metric-value"><span id="b2-f8-voltage">--</span> <span class="metric-unit">kV</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Frequency</div>
+                <div class="metric-value"><span id="b2-f8-frequency">--</span> <span class="metric-unit">Hz</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Power Factor</div>
+                <div class="metric-value"><span id="b2-f8-pf">--</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM 2 CARDS: SOLAR B & BESS B -->
+        <div class="section-title-strip" style="margin-top: 1rem;">
+          <div class="section-title">
+            <span>Renewables &amp; Storage Connected to Bus 2</span>
+          </div>
+        </div>
+
+        <div class="der-grid-2">
+          <!-- Solar B Card -->
+          <div class="scada-card clickable" onclick="App.navigateTo('solar', {solarId: 'B'})" style="border-left: 5px solid var(--color-solar);">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">SOLAR B (Solar-2)</h3>
+                <span class="card-subtitle">Installed Capacity: 420 kW</span>
+              </div>
+              <span class="card-status-pill status-active">CONNECTED</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">Solar Generation</div>
+                <div class="metric-value"><span id="b2-solar-gen">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Current Grid Import</div>
+                <div class="metric-value"><span id="b2-solar-grid-import">N/A</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BESS Contribution</div>
+                <div class="metric-value"><span id="b2-solar-bess-contrib">N/A</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Current Temperature</div>
+                <div class="metric-value"><span id="b2-solar-temp">--</span> <span class="metric-unit">┬░C</span></div>
+              </div>
+            </div>
+            <div style="margin-top: 0.85rem; font-size: 0.82rem; font-weight: 600; color: #d97706; text-align: right;">
+              Open Solar B Forecasting &amp; Analysis ΓåÆ
+            </div>
+          </div>
+
+          <!-- BESS B Card -->
+          <div class="scada-card clickable" onclick="App.navigateTo('bess', {bessId: 'B'})" style="border-left: 5px solid var(--color-bess);">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3 class="card-title">BESS B (Battery Energy Storage)</h3>
+                <span class="card-subtitle">Bus 2 Grid-Tied Storage Unit</span>
+              </div>
+              <span class="card-status-pill status-charging" id="b2-bess-status">DISCHARGING</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">State of Charge (SOC)</div>
+                <div class="metric-value"><span id="b2-bess-soc">--</span> <span class="metric-unit">%</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">State of Health (SOH)</div>
+                <div class="metric-value"><span id="b2-bess-soh">--</span> <span class="metric-unit">%</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BESS Power</div>
+                <div class="metric-value"><span id="b2-bess-power">--</span> <span class="metric-unit">kW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">BESS Energy</div>
+                <div class="metric-value"><span id="b2-bess-energy">--</span> <span class="metric-unit">kWh</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Available Capacity</div>
+                <div class="metric-value"><span id="b2-bess-capacity">--</span> <span class="metric-unit">kWh</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Battery Temp</div>
+                <div class="metric-value"><span id="b2-bess-temp">N/A</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Dynamic Reserve</div>
+                <div class="metric-value"><span id="b2-bess-dyn-reserve">N/A</span></div>
+              </div>
+            </div>
+            <div style="margin-top: 0.85rem; font-size: 0.82rem; font-weight: 600; color: #0891b2; text-align: right;">
+              Open BESS B Power &amp; State Analysis ΓåÆ
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: WEATHER ANALYSIS (Section 15)
+         ========================================== -->
+    <section class="view-panel" id="view-weather">
+      <div class="analysis-header-bar">
+        <div class="analysis-title-wrap">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+          </svg>
+          <div>
+            <h2 class="analysis-main-title">Weather Monitoring &amp; Forecasting</h2>
+            <div style="font-size:0.85rem; color:#64748b;">Meteorological parameters and deterministic 24-hour error analysis</div>
+          </div>
+        </div>
+        <div class="analysis-controls">
+          <div class="analysis-calendar-item">
+            <span class="control-label">Calendar:</span>
+            <input type="date" class="control-input analysis-date-picker" id="weather-calendar-input" onchange="App.handleCalendarChange(this.value)" title="Choose any date">
+          </div>
+          <button class="btn btn-secondary" onclick="App.openHourlyReportModal('weather')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg> Generate Hourly Report
+          </button>
+          <button class="btn btn-success" onclick="App.triggerExcelDownload('weather')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg> Download Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Chart 1: Temperature -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-area">
+            <h4 class="chart-title">1. Ambient Temperature (┬░C) vs Time</h4>
+            <span class="chart-desc">Actual vs Forecast comparison with absolute percentage error evaluation</span>
+          </div>
+          <select id="weather-temp-mode" class="chart-selector-select" onchange="App.renderWeatherAnalysis()">
+            <option value="both" selected="">Actual vs Forecasted Temperature</option>
+            <option value="actual">Actual Temperature vs Time</option>
+            <option value="forecast">Forecasted Temperature vs Time</option>
+          </select>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="chart-weather-temp"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Humidity -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-area">
+            <h4 class="chart-title">2. Relative Humidity (%) vs Time</h4>
+            <span class="chart-desc">Actual vs Forecast comparison with humidity percentage error</span>
+          </div>
+          <select id="weather-hum-mode" class="chart-selector-select" onchange="App.renderWeatherAnalysis()">
+            <option value="both" selected="">Actual vs Forecasted Humidity</option>
+            <option value="actual">Actual Humidity vs Time</option>
+            <option value="forecast">Forecasted Humidity vs Time</option>
+          </select>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="chart-weather-hum"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Precipitation -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-area">
+            <h4 class="chart-title">3. Precipitation (mm) vs Time</h4>
+            <span class="chart-desc">Actual vs Forecast comparison with precipitation error analysis</span>
+          </div>
+          <select id="weather-precip-mode" class="chart-selector-select" onchange="App.renderWeatherAnalysis()">
+            <option value="both" selected="">Actual vs Forecasted Precipitation</option>
+            <option value="actual">Actual Precipitation vs Time</option>
+            <option value="forecast">Forecasted Precipitation vs Time</option>
+          </select>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="chart-weather-precip"></canvas>
+        </div>
+      </div>
+
+      <!-- Weather Hourly Error Table -->
+      <div class="error-table-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4 style="font-size:0.95rem; font-weight:700;">Weather Hourly Telemetry &amp; Forecast Error Table (Selected Date)</h4>
+          <span style="font-size:0.75rem; color:#64748b; font-weight:600;">Formula: ABS(Actual - Forecast) / ABS(Actual) ├ù 100</span>
+        </div>
+        <div class="scada-table-wrap">
+          <table class="scada-table">
+            <thead>
+              <tr>
+                <th>Time Interval</th>
+                <th>Actual Temp</th><th>Forecast Temp</th><th>Temp Error %</th>
+                <th>Actual Hum</th><th>Forecast Hum</th><th>Hum Error %</th>
+                <th>Actual Precip</th><th>Forecast Precip</th><th>Precip Error %</th>
+              </tr>
+            </thead>
+            <tbody id="weather-error-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: FEEDER ANALYSIS (Section 16)
+         ========================================== -->
+    <section class="view-panel" id="view-feeder">
+      <div class="analysis-header-bar">
+        <div class="analysis-title-wrap">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <div>
+            <h2 class="analysis-main-title" id="feeder-analysis-name">Feeder 1</h2>
+            <div style="font-size:0.85rem; color:#64748b;">Feeder load profiling, peak demand metrics &amp; forecast error</div>
+          </div>
+        </div>
+        <div class="analysis-controls">
+          <div class="analysis-calendar-item">
+            <span class="control-label">Calendar:</span>
+            <input type="date" class="control-input analysis-date-picker" id="feeder-calendar-input" onchange="App.handleCalendarChange(this.value)" title="Choose any date">
+          </div>
+          <button class="btn btn-secondary" onclick="App.openHourlyReportModal('feeder')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg> Generate Hourly Report
+          </button>
+          <button class="btn btn-success" onclick="App.triggerExcelDownload('feeder')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg> Download Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Feeder Selector Bar -->
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; background: #ffffff; padding: 0.75rem 1.25rem; border-radius: 8px; border: 1px solid var(--border-dim);">
+        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Select Feeder:</span>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 1})">Feeder 1</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 2})">Feeder 2</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 3})">Feeder 3</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 4})">Feeder 4</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 5})">Feeder 5</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 6})">Feeder 6</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 7})">Feeder 7</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('feeder', {feederId: 8})">Feeder 8</button>
+      </div>
+
+      <!-- Peak Demand Banner (Section 16: Peak Demand, Peak Demand Time, Duration of Peak Demand) -->
+      <div class="peak-demand-banner">
+        <div class="peak-stat-item">
+          <span class="peak-stat-label">Daily Peak Demand</span>
+          <span class="peak-stat-val" id="feeder-peak-val" style="color: #d97706;">-- kW</span>
+        </div>
+        <div class="peak-stat-item">
+          <span class="peak-stat-label">Peak Demand Time Interval</span>
+          <span class="peak-stat-val" id="feeder-peak-time">--</span>
+        </div>
+        <div class="peak-stat-item">
+          <span class="peak-stat-label">Duration of Peak Demand (ΓëÑ95% Peak)</span>
+          <span class="peak-stat-val" id="feeder-peak-duration">--</span>
+        </div>
+      </div>
+
+      <!-- Main Feeder Demand Chart -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-area">
+            <h4 class="chart-title">Demand (kW) vs Time</h4>
+            <span class="chart-desc">Select actual, forecasted, or comparison overlay with error analysis</span>
+          </div>
+          <select id="feeder-chart-mode" class="chart-selector-select" onchange="App.renderFeederAnalysis()">
+            <option value="both" selected="">Actual vs Forecasted Demand vs Time</option>
+            <option value="actual">Actual Demand vs Time</option>
+            <option value="forecast">Forecasted Demand vs Time</option>
+          </select>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="chart-feeder-demand"></canvas>
+        </div>
+      </div>
+
+      <!-- Feeder Hourly Error & Electrical Table -->
+      <div class="error-table-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4 style="font-size:0.95rem; font-weight:700;">Feeder Hourly Demand &amp; Electrical Telemetry</h4>
+          <span style="font-size:0.75rem; color:#0284c7; font-weight:600;">Voltage, Frequency &amp; PF: Synthetic Simulation Data</span>
+        </div>
+        <div class="scada-table-wrap">
+          <table class="scada-table">
+            <thead>
+              <tr>
+                <th>Time Interval</th>
+                <th>Actual Demand</th><th>Forecast Demand</th><th>Demand Error %</th>
+                <th>Voltage (kV)*</th><th>Frequency (Hz)*</th><th>Power Factor*</th>
+              </tr>
+            </thead>
+            <tbody id="feeder-error-tbody"></tbody>
+          </table>
+          <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.4rem; padding-left: 0.25rem;">
+            * Electrical parameters (Voltage, Frequency, Power Factor) are <strong>Synthetic Simulation Data</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: SOLAR ANALYSIS (Section 17)
+         ========================================== -->
+    <section class="view-panel" id="view-solar">
+      <div class="analysis-header-bar">
+        <div class="analysis-title-wrap">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <div>
+            <h2 class="analysis-main-title" id="solar-analysis-title">Solar A (Solar-1)</h2>
+            <div style="font-size:0.85rem; color:#64748b;">
+              Installed Capacity: <strong id="solar-analysis-capacity" style="color:#d97706;">495 kW</strong>
+            </div>
+          </div>
+        </div>
+        <div class="analysis-controls">
+          <div class="analysis-calendar-item">
+            <span class="control-label">Calendar:</span>
+            <input type="date" class="control-input analysis-date-picker" id="solar-calendar-input" onchange="App.handleCalendarChange(this.value)" title="Choose any date">
+          </div>
+          <button class="btn btn-secondary" onclick="App.openHourlyReportModal('solar')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg> Generate Hourly Report
+          </button>
+          <button class="btn btn-success" onclick="App.triggerExcelDownload('solar')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg> Download Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Solar Selector Bar -->
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; background: #ffffff; padding: 0.75rem 1.25rem; border-radius: 8px; border: 1px solid var(--border-dim);">
+        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Select Solar Plant:</span>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('solar', {solarId: 'A'})">Solar A (Solar-1, 495 kW ΓÇó Bus 1)</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('solar', {solarId: 'B'})">Solar B (Solar-2, 420 kW ΓÇó Bus 2)</button>
+      </div>
+
+      <!-- Chart 1: Solar Generation Actual vs Forecast -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-area">
+            <h4 class="chart-title">Solar Generation (kW) vs Time</h4>
+            <span class="chart-desc">Actual generation vs physical irradiance forecast curve</span>
+          </div>
+          <select id="solar-chart-mode" class="chart-selector-select" onchange="App.renderSolarAnalysis()">
+            <option value="both" selected="">Actual vs Forecasted Solar Generation</option>
+            <option value="actual">Actual Solar Generation vs Time</option>
+            <option value="forecast">Forecasted Solar Generation vs Time</option>
+          </select>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="chart-solar-gen"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Solar Generated vs Solar Utilized (Section 17: Displays "Solar Utilization Data Not Available") -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-area">
+            <h4 class="chart-title">Solar Generated vs Solar Utilized</h4>
+            <span class="chart-desc">Dedicated solar captive utilization telemetry</span>
+          </div>
+        </div>
+        <div id="solar-util-container"></div>
+      </div>
+
+      <!-- Solar Error Table -->
+      <div class="error-table-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4 style="font-size:0.95rem; font-weight:700;">Solar Generation Hourly Telemetry &amp; Error Table</h4>
+          <span style="font-size:0.75rem; color:#64748b; font-weight:600;">Forecast error evaluated on non-zero daylight production</span>
+        </div>
+        <div class="scada-table-wrap">
+          <table class="scada-table">
+            <thead>
+              <tr>
+                <th>Time Interval</th>
+                <th>Actual Generation (kW)</th>
+                <th>Forecast Generation (kW)</th>
+                <th>Forecast Error %</th>
+                <th>Solar Utilized</th>
+                <th>Ambient Temp (┬░C)</th>
+              </tr>
+            </thead>
+            <tbody id="solar-error-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW: BESS ANALYSIS (Section 18)
+         ========================================== -->
+    <section class="view-panel" id="view-bess">
+      <div class="analysis-header-bar">
+        <div class="analysis-title-wrap">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2">
+            <rect x="1" y="6" width="18" height="12" rx="2"></rect>
+            <line x1="23" y1="10" x2="23" y2="14"></line>
+          </svg>
+          <div>
+            <h2 class="analysis-main-title" id="bess-analysis-title">BESS A Analysis</h2>
+            <div style="font-size:0.85rem; color:#64748b;">Battery Energy Storage: Power, Energy, SOC &amp; SOH telemetry</div>
+          </div>
+        </div>
+        <div class="analysis-controls">
+          <div class="analysis-calendar-item">
+            <span class="control-label">Calendar:</span>
+            <input type="date" class="control-input analysis-date-picker" id="bess-calendar-input" onchange="App.handleCalendarChange(this.value)" title="Choose any date">
+          </div>
+          <button class="btn btn-secondary" onclick="App.openHourlyReportModal('bess')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg> Generate Hourly Report
+          </button>
+          <button class="btn btn-success" onclick="App.triggerExcelDownload('bess')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg> Download Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- BESS Selector Bar -->
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; background: #ffffff; padding: 0.75rem 1.25rem; border-radius: 8px; border: 1px solid var(--border-dim);">
+        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Select Storage Unit:</span>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('bess', {bessId: 'A'})">BESS A (Grid-Tied Storage ΓÇó Bus 1)</button>
+        <button class="btn btn-secondary btn-sm" onclick="App.navigateTo('bess', {bessId: 'B'})">BESS B (Grid-Tied Storage ΓÇó Bus 2)</button>
+      </div>
+
+      <!-- 4 BESS Charts: Power, Energy, SOC, SOH -->
+      <div class="bess-charts-grid">
+        <!-- Chart 1: Power -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title-area">
+              <h4 class="chart-title">1. BESS Power (kW) vs Time</h4>
+              <span class="chart-desc">Positive: Discharging | Negative: Charging</span>
+            </div>
+            <select id="bess-power-mode" class="chart-selector-select" onchange="App.renderBessAnalysis()">
+              <option value="both" selected="">Actual vs Forecast</option>
+              <option value="actual">Actual Power</option>
+              <option value="forecast">Forecast Power</option>
+            </select>
+          </div>
+          <div class="chart-canvas-box" style="height: 270px;">
+            <canvas id="chart-bess-power"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Energy -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title-area">
+              <h4 class="chart-title">2. BESS Energy (kWh) vs Time</h4>
+              <span class="chart-desc">Stored usable battery energy</span>
+            </div>
+            <select id="bess-energy-mode" class="chart-selector-select" onchange="App.renderBessAnalysis()">
+              <option value="both" selected="">Actual vs Forecast</option>
+              <option value="actual">Actual Energy</option>
+              <option value="forecast">Forecast Energy</option>
+            </select>
+          </div>
+          <div class="chart-canvas-box" style="height: 270px;">
+            <canvas id="chart-bess-energy"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 3: SOC -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title-area">
+              <h4 class="chart-title">3. State of Charge (SOC %) vs Time</h4>
+              <span class="chart-desc">Battery pack remaining percentage</span>
+            </div>
+            <select id="bess-soc-mode" class="chart-selector-select" onchange="App.renderBessAnalysis()">
+              <option value="both" selected="">Actual vs Forecast</option>
+              <option value="actual">Actual SOC</option>
+              <option value="forecast">Forecast SOC</option>
+            </select>
+          </div>
+          <div class="chart-canvas-box" style="height: 270px;">
+            <canvas id="chart-bess-soc"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 4: SOH -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title-area">
+              <h4 class="chart-title">4. State of Health (SOH %) vs Time</h4>
+              <span class="chart-desc">Cell degradation status &amp; long-term health</span>
+            </div>
+            <select id="bess-soh-mode" class="chart-selector-select" onchange="App.renderBessAnalysis()">
+              <option value="both" selected="">Actual vs Forecast</option>
+              <option value="actual">Actual SOH</option>
+              <option value="forecast">Forecast SOH</option>
+            </select>
+          </div>
+          <div class="chart-canvas-box" style="height: 270px;">
+            <canvas id="chart-bess-soh"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- BESS Error Table -->
+      <div class="error-table-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h4 style="font-size:0.95rem; font-weight:700;">BESS Hourly Operating &amp; Forecast Error Table</h4>
+          <span style="font-size:0.75rem; color:#64748b; font-weight:600;">Full 24-Hour Battery Storage Telemetry</span>
+        </div>
+        <div class="scada-table-wrap">
+          <table class="scada-table">
+            <thead>
+              <tr>
+                <th>Time Interval</th>
+                <th>Power (kW)</th><th>Power Err</th>
+                <th>Energy (kWh)</th><th>Energy Err</th>
+                <th>SOC (%)</th><th>SOC Err</th>
+                <th>SOH (%)</th><th>SOH Err</th>
+                <th>Status</th>
+                <th>Capacity (kWh)</th>
+              </tr>
+            </thead>
+            <tbody id="bess-error-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODALS
+       ===================================================================== -->
+  
+  <!-- 1. User Management Modal (Section 10) -->
+  <div class="modal-backdrop" id="user-mgmt-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Authorized User Management</h3>
+        <button class="modal-close-btn modal-close-trigger">├ù</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.85rem; color:#64748b; margin-bottom:1rem;">
+          SCADA Operator credential administration and access role delegation.
+        </p>
+
+        <!-- User Table -->
+        <div class="scada-table-wrap">
+          <table class="scada-table">
+            <thead>
+              <tr>
+                <th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="user-mgmt-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Add User Form (Admins only) -->
+        <div id="add-user-section" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-dim);">
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: var(--text-primary);">Add Authorized User</h4>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+            <div>
+              <label class="form-label">Username</label>
+              <input type="text" id="new-usr-username" class="form-input" placeholder="Username (e.g. jdoe)">
+            </div>
+            <div>
+              <label class="form-label">Password</label>
+              <input type="password" id="new-usr-password" class="form-input" placeholder="Password">
+            </div>
+            <div>
+              <label class="form-label">Full Name</label>
+              <input type="text" id="new-usr-name" class="form-input" placeholder="Full Name">
+            </div>
+            <div>
+              <label class="form-label">Role</label>
+              <select id="new-usr-role" class="form-input">
+                <option value="Operator">Operator</option>
+                <option value="Analyst">Analyst</option>
+                <option value="Administrator">Administrator</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 0.75rem; text-align: right;">
+            <button class="btn btn-primary btn-sm" onclick="App.addNewUserSubmit()">
+              Add User Account
+            </button>
+          </div>
+        </div>
+
+        <!-- Edit User Form (Admins only) -->
+        <div id="edit-user-section" style="display: none; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-dim);">
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: var(--color-electrical);">Edit User: <span id="edit-usr-name-heading"></span></h4>
+          <input type="hidden" id="edit-usr-id">
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+            <div>
+              <label class="form-label">Full Name</label>
+              <input type="text" id="edit-usr-name" class="form-input">
+            </div>
+            <div>
+              <label class="form-label">Role</label>
+              <select id="edit-usr-role" class="form-input">
+                <option value="Operator">Operator</option>
+                <option value="Analyst">Analyst</option>
+                <option value="Administrator">Administrator</option>
+              </select>
+            </div>
+            <div style="grid-column: span 2;">
+              <label class="form-label">Change Password (leave blank to keep existing)</label>
+              <input type="password" id="edit-usr-password" class="form-input" placeholder="Enter new password (at least 4 chars)">
+            </div>
+          </div>
+          <div style="margin-top: 0.75rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
+            <button class="btn btn-secondary btn-sm" onclick="App.cancelEditUser()">Cancel</button>
+            <button class="btn btn-primary btn-sm" onclick="App.saveEditUserSubmit()">Save User Changes</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary modal-close-trigger">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Hourly Report Preview Modal (Section 22) -->
+  <div class="modal-backdrop" id="report-preview-modal">
+    <div class="modal-content" style="max-width: 900px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="report-modal-title">Hourly Report Preview</h3>
+        <button class="modal-close-btn modal-close-trigger">├ù</button>
+      </div>
+      <div class="modal-body" id="report-modal-preview-area"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary modal-close-trigger">Cancel</button>
+        <button class="btn btn-success" id="report-modal-download-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg> Download Excel File
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"><div class="toast toast-error"><span>Failed to load substation telemetry dataset.</span></div></div>
+
+  <!-- Scripts -->
+  <script src="static/js/chart.umd.min.js"></script>
+  <script src="static/js/xlsx.full.min.js"></script>
+  <script src="static/js/excel_export.js"></script>
+  <script src="static/js/auth.js"></script>
+  <script src="static/js/charts.js"></script>
+  <script src="static/js/app.js"></script>
+
+
+</body></html>

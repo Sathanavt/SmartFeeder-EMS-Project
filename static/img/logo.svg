@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" width="240" height="60">
+  <defs>
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Icon Background Hexagon -->
+  <polygon points="30,8 50,19 50,41 30,52 10,41 10,19" fill="#f0f9ff" stroke="url(#logoGrad)" stroke-width="2.5" />
+  
+  <!-- Substation Grid / Lightning Icon -->
+  <path d="M 27 16 L 35 27 L 29 27 L 33 44 L 23 31 L 28 31 Z" fill="url(#logoGrad)"/>
+  
+  <!-- Text: SmartFeeder -->
+  <text x="64" y="29" font-family="'Inter', 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="800" fill="#0f172a" letter-spacing="0.5">
+    Smart<tspan fill="#0284c7">Feeder</tspan>
+  </text>
+  <!-- Subtext: 110/11 kV EMS SCADA -->
+  <text x="65" y="44" font-family="'Inter', 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="700" fill="#64748b" letter-spacing="1.2">
+    110/11 kV SUBSTATION EMS
+  </text>
+</svg>
